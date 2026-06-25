@@ -1,0 +1,3 @@
+The files in this directory are AI output generated with Claude (likely Fable) on 2026-06-10, and provided verbatim aside from the inserted warnings. **I did not review them.**
+
+The HTML/JS reimplementation contains some hallucinations (e.g. the injected readme.txt file or the "not even letter shapes" sentence - the rainbow background serves to prevent confusion attacks, not leaks). The primary purpose of this reimplementation is to validate that the generated spec is accurate and sufficient to produce a compatible implementation, and in my limited testing, the redactable/redacted files are indeed compatible and the hashes match!

@@ -1,0 +1,1438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redactable Hash — RedactableHashQuadtreeV1</title>
+<style>
+
+body::before {
+  content: "WARNING: AI generated reimplementation. See README.md";
+  position: absolute;
+  color: red;
+  text-align: center;
+  width: 100%;
+  font-weight: bold;
+  font-size: 30px;
+  padding-top: 72px;
+}
+
+  :root {
+    --bg: #0e1116;
+    --panel: #151b23;
+    --panel2: #0b0e13;
+    --border: #28303c;
+    --text: #d8dee7;
+    --muted: #8b95a3;
+    --accent: #f0a93b;
+    --accent-dim: #8a6322;
+    --ok: #41d98d;
+    --bad: #ff6b6b;
+    --warn: #f0a93b;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 0 16px 64px;
+  }
+  main { max-width: 880px; margin: 0 auto; }
+  header { max-width: 880px; margin: 36px auto 24px; }
+  .wordmark {
+    font-family: var(--mono);
+    font-size: clamp(24px, 4.6vw, 38px);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin: 0;
+    color: var(--text);
+  }
+  .wordmark .rb {
+    color: transparent;
+    border-radius: 3px;
+    padding: 0 0.06em;
+    background: linear-gradient(110deg, #ff004c, #ff8a00, #ffe600, #2bd95d, #00b3ff, #8a4dff, #ff004c);
+    background-size: 350% 100%;
+    animation: rbshift 5s linear infinite;
+  }
+  @keyframes rbshift { to { background-position: -350% 0; } }
+  .tagline { color: var(--muted); margin: 6px 0 0; font-size: 14px; }
+  .tagline code { font-family: var(--mono); color: var(--accent); font-size: 13px; }
+
+  #boot-error {
+    border: 1px solid var(--bad); background: #2a1416; color: #ffc9c9;
+    border-radius: 8px; padding: 12px 14px; margin: 0 0 20px;
+  }
+
+  nav.tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  nav.tabs button {
+    font: inherit; font-family: var(--mono); font-size: 14px;
+    background: var(--panel); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 18px; cursor: pointer;
+  }
+  nav.tabs button[aria-selected="true"] {
+    color: #131313; background: var(--accent); border-color: var(--accent);
+    font-weight: 600;
+  }
+  nav.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  section.card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px; margin-bottom: 20px;
+  }
+  section.card h2 {
+    font-family: var(--mono); font-size: 16px; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--accent);
+    margin: 0 0 4px;
+  }
+  .lede { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
+
+  input[type="file"] {
+    font: inherit; color: var(--muted); max-width: 100%;
+  }
+  input[type="file"]::file-selector-button {
+    font: inherit; font-family: var(--mono); font-size: 13px;
+    background: var(--panel2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 7px;
+    padding: 7px 14px; margin-right: 12px; cursor: pointer;
+  }
+  input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
+
+  .btn {
+    font: inherit; font-family: var(--mono); font-size: 14px;
+    background: var(--panel2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 16px; cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--accent); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.primary {
+    background: var(--accent); border-color: var(--accent);
+    color: #131313; font-weight: 600;
+  }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
+  a.dl {
+    display: inline-block; font-family: var(--mono); font-size: 14px;
+    background: var(--ok); color: #0c2417; font-weight: 700;
+    border-radius: 8px; padding: 9px 18px; text-decoration: none;
+  }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0 0; }
+
+  .status { margin: 14px 0 0; font-size: 14px; color: var(--muted); white-space: pre-wrap; }
+  .status.ok { color: var(--ok); }
+  .status.bad { color: var(--bad); }
+  .status.warn { color: var(--warn); }
+
+  .bar { height: 6px; background: var(--panel2); border: 1px solid var(--border); border-radius: 4px; margin-top: 10px; overflow: hidden; }
+  .bar > div { height: 100%; width: 0%; background: var(--accent); transition: width 0.12s linear; }
+
+  .hash {
+    font-family: var(--mono); font-size: 13.5px; word-break: break-all;
+    background: var(--panel2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; margin: 8px 0 0;
+    color: var(--text);
+  }
+  .hash .r { color: var(--accent); font-weight: 700; }
+
+  .badge {
+    display: inline-block; font-family: var(--mono); font-weight: 700;
+    font-size: 14px; letter-spacing: 0.05em;
+    border-radius: 7px; padding: 5px 12px; margin: 12px 0 4px;
+  }
+  .badge.ok { background: #11331f; color: var(--ok); border: 1px solid #1d5b38; }
+  .badge.bad { background: #341518; color: var(--bad); border: 1px solid #6e2a2e; }
+
+  dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 12px 0 0; font-size: 14px; }
+  dl.facts dt { color: var(--muted); }
+  dl.facts dd { margin: 0; font-family: var(--mono); font-size: 13.5px; }
+
+  canvas.view {
+    display: block; max-width: 100%; height: auto;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--panel2); margin-top: 14px;
+    touch-action: none;
+  }
+  canvas.editor { cursor: crosshair; }
+  .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+
+  footer.about { color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+  footer.about code { font-family: var(--mono); color: var(--text); }
+  footer.about .rbline {
+    display: inline-block; width: 3.2em; height: 0.85em; vertical-align: -0.08em;
+    border-radius: 3px;
+    background: linear-gradient(110deg, #ff004c, #ff8a00, #ffe600, #2bd95d, #00b3ff, #8a4dff, #ff004c);
+    background-size: 350% 100%;
+    animation: rbshift 5s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wordmark .rb, footer.about .rbline { animation: none; }
+  }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1 class="wordmark" aria-label="REDACTABLE HASH">REDACT<span class="rb" aria-hidden="true">ABLE</span> HASH</h1>
+  <p class="tagline">Prove what you show. Hide what you don't. · <code>RedactableHashQuadtreeV1</code> · everything runs locally in your browser</p>
+</header>
+<main>
+  <div id="boot-error" hidden></div>
+
+  <nav class="tabs" role="tablist">
+    <button id="tabbtn-create" role="tab" aria-selected="true" aria-controls="tab-create">Create</button>
+    <button id="tabbtn-redact" role="tab" aria-selected="false" aria-controls="tab-redact">Redact</button>
+    <button id="tabbtn-verify" role="tab" aria-selected="false" aria-controls="tab-verify">Verify</button>
+  </nav>
+
+  <section class="card" id="tab-create" role="tabpanel">
+    <h2>Create a redactable file</h2>
+    <p class="lede">Pick an image (it must contain no transparent pixels). You get a <code>.redactable.zip</code> archive and its redactable hash — publish the hash, keep or share the archive.</p>
+    <input type="file" id="c-file" accept="image/*">
+    <div class="bar" id="c-bar" hidden><div></div></div>
+    <p class="status" id="c-status" hidden></p>
+    <div id="c-result" hidden>
+      <div class="hash" id="c-hash"></div>
+      <div class="row">
+        <button class="btn" id="c-copy">Copy hash</button>
+        <a class="dl" id="c-dl" hidden>Download .redactable.zip</a>
+      </div>
+      <canvas class="view" id="c-canvas" hidden></canvas>
+    </div>
+  </section>
+
+  <section class="card" id="tab-redact" role="tabpanel" hidden>
+    <h2>Redact</h2>
+    <p class="lede">Load a <code>.redactable.zip</code> or <code>.redacted.zip</code> archive, drag rectangles over the areas to hide, and download a further-redacted archive. The redactable hash stays unchanged.</p>
+    <input type="file" id="r-file" accept=".zip,application/zip,application/x-zip-compressed">
+    <div class="bar" id="r-bar" hidden><div></div></div>
+    <p class="status" id="r-status" hidden></p>
+    <div id="r-editor" hidden>
+      <canvas class="view editor" id="r-canvas"></canvas>
+      <p class="hint">Drag on the image to mark a rectangle for redaction. Already-redacted areas show the animated rainbow indicator.</p>
+      <div class="row">
+        <span id="r-count" style="font-family:var(--mono);font-size:13.5px;color:var(--muted)">0 pending rectangles</span>
+        <button class="btn" id="r-undo">Undo</button>
+        <button class="btn" id="r-clear">Clear</button>
+        <button class="btn primary" id="r-apply">Create redacted file</button>
+      </div>
+      <div id="r-result" hidden>
+        <p class="status" id="r-result-status"></p>
+        <div class="row"><a class="dl" id="r-dl" hidden>Download .redacted.zip</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="tab-verify" role="tabpanel" hidden>
+    <h2>Verify</h2>
+    <p class="lede">Load an archive to recompute its redactable hash from the visible pixels and the verification stream, and view the image safely (re-decoded, with redactions unmistakably marked).</p>
+    <input type="file" id="v-file" accept=".zip,application/zip,application/x-zip-compressed">
+    <div class="bar" id="v-bar" hidden><div></div></div>
+    <p class="status" id="v-status" hidden></p>
+    <div id="v-result" hidden>
+      <span class="badge" id="v-badge"></span>
+      <dl class="facts">
+        <dt>Stored hash</dt><dd id="v-stored" style="word-break:break-all"></dd>
+        <dt>Computed hash</dt><dd id="v-computed" style="word-break:break-all"></dd>
+        <dt>Dimensions</dt><dd id="v-dims"></dd>
+        <dt>Redacted</dt><dd id="v-red"></dd>
+      </dl>
+      <p class="status warn" id="v-warn" hidden></p>
+      <canvas class="view" id="v-canvas"></canvas>
+    </div>
+  </section>
+
+  <footer class="about card">
+    A <strong>redactable hash</strong> commits to an image like an ordinary cryptographic hash, but lets the holder of the original publish versions with parts blacked out — <span class="rbline" aria-hidden="true"></span> — that still verify against the <em>same</em> hash. Per-pixel blinding values are derived from a secret root key via an HMAC-SHA-256 quad-tree KDF, so revealed regions prove themselves while redacted regions leak nothing (not even letter shapes: redactions are always displayed over an animated rainbow). This page is an independent, dependency-free implementation of the <code>RedactableHashQuadtreeV1</code> format. Files never leave your machine.
+  </footer>
+</main>
+
+<script>
+"use strict";
+
+/* ════════════════════════════════ 1. SHA-256 core ════════════════════════════════ */
+
+const SHA_K = new Int32Array([
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+]);
+const SHA_IV = new Int32Array([
+  0x6a09e667, 0xbb67ae85 | 0, 0x3c6ef372, 0xa54ff53a | 0,
+  0x510e527f, 0x9b05688c | 0, 0x1f83d9ab, 0x5be0cd19
+]);
+const SHA_W = new Int32Array(64);
+
+/* One compression round; `data` is a Uint8Array, block starts at `off`. */
+function shaCompress(st, data, off) {
+  const W = SHA_W, K = SHA_K;
+  for (let i = 0; i < 16; i++) {
+    const j = off + i * 4;
+    W[i] = (data[j] << 24) | (data[j + 1] << 16) | (data[j + 2] << 8) | data[j + 3];
+  }
+  for (let i = 16; i < 64; i++) {
+    const a = W[i - 15], b = W[i - 2];
+    const s0 = ((a >>> 7) | (a << 25)) ^ ((a >>> 18) | (a << 14)) ^ (a >>> 3);
+    const s1 = ((b >>> 17) | (b << 15)) ^ ((b >>> 19) | (b << 13)) ^ (b >>> 10);
+    W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0;
+  }
+  let a = st[0], b = st[1], c = st[2], d = st[3], e = st[4], f = st[5], g = st[6], h = st[7];
+  for (let i = 0; i < 64; i++) {
+    const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+    const ch = (e & f) ^ (~e & g);
+    const t1 = (h + S1 + ch + K[i] + W[i]) | 0;
+    const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+    const maj = (a & b) ^ (a & c) ^ (b & c);
+    const t2 = (S0 + maj) | 0;
+    h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+  }
+  st[0] = (st[0] + a) | 0; st[1] = (st[1] + b) | 0; st[2] = (st[2] + c) | 0; st[3] = (st[3] + d) | 0;
+  st[4] = (st[4] + e) | 0; st[5] = (st[5] + f) | 0; st[6] = (st[6] + g) | 0; st[7] = (st[7] + h) | 0;
+}
+
+function stateToBytes(st, dst, off) {
+  for (let i = 0; i < 8; i++) {
+    const v = st[i];
+    dst[off + i * 4]     = (v >>> 24) & 0xff;
+    dst[off + i * 4 + 1] = (v >>> 16) & 0xff;
+    dst[off + i * 4 + 2] = (v >>> 8) & 0xff;
+    dst[off + i * 4 + 3] = v & 0xff;
+  }
+}
+
+/* Generic one-shot SHA-256 of `msg` (any length) into dst at dstOff. Atomic, non-reentrant scratch. */
+const GEN_ST = new Int32Array(8);
+const GEN_BLK = new Uint8Array(64);
+function sha256Into(dst, msg, dstOff) {
+  dstOff = dstOff || 0;
+  const st = GEN_ST;
+  st.set(SHA_IV);
+  const len = msg.length;
+  let i = 0;
+  for (; i + 64 <= len; i += 64) shaCompress(st, msg, i);
+  const rem = len - i;
+  GEN_BLK.fill(0);
+  for (let j = 0; j < rem; j++) GEN_BLK[j] = msg[i + j];
+  GEN_BLK[rem] = 0x80;
+  if (rem >= 56) { shaCompress(st, GEN_BLK, 0); GEN_BLK.fill(0); }
+  let bits = len * 8;
+  for (let k = 63; k >= 56; k--) { GEN_BLK[k] = bits % 256; bits = Math.floor(bits / 256); }
+  shaCompress(st, GEN_BLK, 0);
+  stateToBytes(st, dst, dstOff);
+}
+
+function toHex(bytes, start, end) {
+  start = start || 0; end = end === undefined ? bytes.length : end;
+  let s = "";
+  for (let i = start; i < end; i++) s += bytes[i].toString(16).padStart(2, "0");
+  return s;
+}
+function sha256Hex(msg) { const d = new Uint8Array(32); sha256Into(d, msg); return toHex(d); }
+
+/* ═══════════════════════ 2. Specialized HMAC / pixel / node hashes ═══════════════════════ */
+
+const VERSION = "RedactableHashQuadtreeV1";
+const MAX_LEVEL = 16;            // bitlen(65535 - 1) = 16
+const SYNC_LEVEL = 6;            // subtrees at this level or below are hashed synchronously
+
+function writeNodeID(buf, off, x, y, lvl) {
+  buf[off]     = (x >>> 8) & 0xff;
+  buf[off + 1] = x & 0xff;
+  buf[off + 2] = (y >>> 8) & 0xff;
+  buf[off + 3] = y & 0xff;
+  buf[off + 4] = lvl & 0xff;
+}
+
+/* Per-level scratch (indices 0..MAX_LEVEL). See design notes: each buffer is used by at most
+   one live stack frame per level, and branches that share a level are mutually exclusive. */
+const innerSt = [], outerSt = [], chBuf = [], kBuf = [], rkBuf = [], hBuf = [], intBuf = [];
+for (let l = 0; l <= MAX_LEVEL; l++) {
+  innerSt.push(new Int32Array(8));
+  outerSt.push(new Int32Array(8));
+  chBuf.push(new Uint8Array(128));      // up to 4 child hashes
+  kBuf.push(new Uint8Array(32));        // derived child key (visit/hashFromKey path)
+  rkBuf.push(new Uint8Array(32));       // derived child key (redact path)
+  hBuf.push(new Uint8Array(32));        // computed hash to emit (redact path)
+  intBuf.push(new Uint8Array(6 + 128)); // "I" || NodeID || up to 4 child hashes
+}
+
+/* HMAC ipad/opad scratch blocks (first 32 bytes overwritten per call, tail is constant). */
+const PAD_I = new Uint8Array(64).fill(0x36);
+const PAD_O = new Uint8Array(64).fill(0x5c);
+const TMP_ST = new Int32Array(8);
+
+/* Prepare HMAC-SHA256 states for a 32-byte parent key at state slot `si`. */
+function deriveSetup(si, key) {
+  for (let i = 0; i < 32; i++) { PAD_I[i] = key[i] ^ 0x36; PAD_O[i] = key[i] ^ 0x5c; }
+  innerSt[si].set(SHA_IV); shaCompress(innerSt[si], PAD_I, 0);
+  outerSt[si].set(SHA_IV); shaCompress(outerSt[si], PAD_O, 0);
+}
+
+/* childKey = HMAC-SHA256(parentKey, NodeID(child) || 0x01).
+   Inner message block: 6 bytes data + padding; total length 64+6=70 bytes = 560 bits (0x0230). */
+const DER_BLK = new Uint8Array(64);
+DER_BLK[6] = 0x80; DER_BLK[62] = 0x02; DER_BLK[63] = 0x30;
+/* Outer block: 32-byte inner digest + padding; total length 64+32=96 bytes = 768 bits (0x0300). */
+const OUT_BLK = new Uint8Array(64);
+OUT_BLK[32] = 0x80; OUT_BLK[62] = 0x03; OUT_BLK[63] = 0x00;
+
+function deriveChild(si, x, y, lvl, dst, off) {
+  writeNodeID(DER_BLK, 0, x, y, lvl);
+  DER_BLK[5] = 0x01;
+  TMP_ST.set(innerSt[si]);
+  shaCompress(TMP_ST, DER_BLK, 0);
+  stateToBytes(TMP_ST, OUT_BLK, 0);
+  TMP_ST.set(outerSt[si]);
+  shaCompress(TMP_ST, OUT_BLK, 0);
+  stateToBytes(TMP_ST, dst, off);
+}
+
+/* Pixel hash: SHA256("P" || NodeID || blinder[32] || R || G || B) — 41 bytes, one block.
+   Padding: 0x80 at 41, bit length 328 = 0x0148 at the end. */
+const PIX_BLK = new Uint8Array(64);
+PIX_BLK[0] = 0x50; /* 'P' */ PIX_BLK[5] = 0; /* level byte of NodeID */
+PIX_BLK[41] = 0x80; PIX_BLK[62] = 0x01; PIX_BLK[63] = 0x48;
+const PIX_ST = new Int32Array(8);
+
+function pixelHash(x, y, blinder, r, g, b, dst, off) {
+  PIX_BLK[1] = (x >>> 8) & 0xff; PIX_BLK[2] = x & 0xff;
+  PIX_BLK[3] = (y >>> 8) & 0xff; PIX_BLK[4] = y & 0xff;
+  for (let i = 0; i < 32; i++) PIX_BLK[6 + i] = blinder[i];
+  PIX_BLK[38] = r; PIX_BLK[39] = g; PIX_BLK[40] = b;
+  PIX_ST.set(SHA_IV);
+  shaCompress(PIX_ST, PIX_BLK, 0);
+  stateToBytes(PIX_ST, dst, off);
+}
+
+/* Intermediate hash: SHA256("I" || NodeID || childHashes). */
+function intermediateHash(x, y, lvl, children, k, dst, off) {
+  const b = intBuf[lvl];
+  b[0] = 0x49; /* 'I' */
+  writeNodeID(b, 1, x, y, lvl);
+  for (let i = 0; i < k * 32; i++) b[6 + i] = children[i];
+  sha256Into(dst, b.subarray(0, 6 + k * 32), off);
+}
+
+/* Final hash: SHA256("M" || version || 0x0A || W || H || rootHash); display "R" + hex. */
+function finalHashHex(W, H, rootHash) {
+  const buf = new Uint8Array(1 + 24 + 1 + 2 + 2 + 32);
+  buf[0] = 0x4d; /* 'M' */
+  for (let i = 0; i < 24; i++) buf[1 + i] = VERSION.charCodeAt(i);
+  buf[25] = 0x0a;
+  buf[26] = (W >>> 8) & 0xff; buf[27] = W & 0xff;
+  buf[28] = (H >>> 8) & 0xff; buf[29] = H & 0xff;
+  buf.set(rootHash, 30);
+  const d = new Uint8Array(32);
+  sha256Into(d, buf);
+  return "R" + toHex(d);
+}
+
+/* ═══════════════════════════ 3. Quad-tree traversal core ═══════════════════════════ */
+
+const T_SOLID = 0, T_TRANS = 1, T_MIXED = 2;
+
+function rootLevel(W, H) {
+  const m = Math.max(W, H);
+  return m <= 1 ? 0 : 32 - Math.clz32(m - 1);
+}
+
+/* Summed-area table of transparent-pixel counts; sat[(y)*(W+1)+x] = count in [0,x)×[0,y). */
+function buildSAT(pix, W, H) {
+  const stride = W + 1;
+  const sat = new Uint32Array(stride * (H + 1));
+  for (let y = 0; y < H; y++) {
+    let rowsum = 0;
+    const prev = y * stride, cur = (y + 1) * stride, base = y * W * 4;
+    for (let x = 0; x < W; x++) {
+      if (pix[base + x * 4 + 3] === 0) rowsum++;
+      sat[cur + x + 1] = sat[prev + x + 1] + rowsum;
+    }
+  }
+  return sat;
+}
+
+function nodeType(sat, W, H, x, y, L) {
+  const size = 1 << L;
+  const x2 = Math.min(x + size, W), y2 = Math.min(y + size, H);
+  const stride = W + 1;
+  const t = sat[y2 * stride + x2] - sat[y * stride + x2] - sat[y2 * stride + x] + sat[y * stride + x];
+  if (t === 0) return T_SOLID;
+  if (t === (x2 - x) * (y2 - y)) return T_TRANS;
+  return T_MIXED;
+}
+
+function inArea(W, H, x, y, L) {
+  const size = 1 << L;
+  return (Math.min(x + size, W) - x) * (Math.min(y + size, H) - y);
+}
+
+function read32(ctx) {
+  if (ctx.pos + 32 > ctx.stream.length) {
+    throw new Error("node.data is too short: the verification stream ended before the traversal finished.");
+  }
+  const v = ctx.stream.subarray(ctx.pos, ctx.pos + 32);
+  ctx.pos += 32;
+  return v;
+}
+
+async function maybeYield(ctx) {
+  const now = performance.now();
+  if (now - ctx.lastYield < 35) return;
+  ctx.lastYield = now;
+  if (ctx.onProgress) ctx.onProgress(ctx.done, ctx.total);
+  await new Promise(r => setTimeout(r, 0));
+}
+
+/* Hash the subtree at (x, y, L) given its (known) key. All in-bounds pixels must be opaque.
+   Counts ctx.done per pixel. */
+function hashFromKeySync(ctx, x, y, L, key, dst, off) {
+  if (L === 0) {
+    const p = (y * ctx.W + x) * 4;
+    pixelHash(x, y, key, ctx.pix[p], ctx.pix[p + 1], ctx.pix[p + 2], dst, off);
+    ctx.done++;
+    return;
+  }
+  deriveSetup(L, key);
+  const s = 1 << (L - 1);
+  const ch = chBuf[L], kk = kBuf[L];
+  let k = 0;
+  for (let i = 0; i < 4; i++) {
+    const cx = i >= 2 ? x + s : x;       // child order: TL, BL, TR, BR (normative)
+    const cy = (i & 1) ? y + s : y;
+    if (cx >= ctx.W || cy >= ctx.H) continue;
+    deriveChild(L, cx, cy, L - 1, kk, 0);
+    /* Recursion only touches per-level state at levels < L, so innerSt/outerSt[L] survive. */
+    hashFromKeySync(ctx, cx, cy, L - 1, kk, ch, k * 32);
+    k++;
+  }
+  intermediateHash(x, y, L, ch, k, dst, off);
+}
+
+async function hashFromKeyAsync(ctx, x, y, L, key, dst, off) {
+  if (L <= SYNC_LEVEL) {
+    hashFromKeySync(ctx, x, y, L, key, dst, off);
+    await maybeYield(ctx);
+    return;
+  }
+  deriveSetup(L, key);
+  const s = 1 << (L - 1);
+  const ch = chBuf[L], kk = kBuf[L];
+  let k = 0;
+  for (let i = 0; i < 4; i++) {
+    const cx = i >= 2 ? x + s : x;
+    const cy = (i & 1) ? y + s : y;
+    if (cx >= ctx.W || cy >= ctx.H) continue;
+    deriveChild(L, cx, cy, L - 1, kk, 0);
+    await hashFromKeyAsync(ctx, cx, cy, L - 1, kk, ch, k * 32);
+    k++;
+  }
+  intermediateHash(x, y, L, ch, k, dst, off);
+}
+
+/* Section-5 traversal: visit(node, nil) driven by the archive image's node types,
+   consuming the stream. Writes H(node) into dst at off. */
+function visitSync(ctx, x, y, L, dst, off) {
+  const t = nodeType(ctx.sat, ctx.W, ctx.H, x, y, L);
+  if (t === T_TRANS) {
+    dst.set(read32(ctx), off);
+    ctx.done += inArea(ctx.W, ctx.H, x, y, L);
+    return;
+  }
+  if (t === T_SOLID) {
+    const key = read32(ctx);
+    hashFromKeySync(ctx, x, y, L, key, dst, off);
+    return;
+  }
+  const s = 1 << (L - 1);
+  const ch = chBuf[L];
+  let k = 0;
+  for (let i = 0; i < 4; i++) {
+    const cx = i >= 2 ? x + s : x;
+    const cy = (i & 1) ? y + s : y;
+    if (cx >= ctx.W || cy >= ctx.H) continue;
+    visitSync(ctx, cx, cy, L - 1, ch, k * 32);
+    k++;
+  }
+  intermediateHash(x, y, L, ch, k, dst, off);
+}
+
+async function visitAsync(ctx, x, y, L, dst, off) {
+  if (L <= SYNC_LEVEL) {
+    visitSync(ctx, x, y, L, dst, off);
+    await maybeYield(ctx);
+    return;
+  }
+  const t = nodeType(ctx.sat, ctx.W, ctx.H, x, y, L);
+  if (t === T_TRANS) {
+    dst.set(read32(ctx), off);
+    ctx.done += inArea(ctx.W, ctx.H, x, y, L);
+    await maybeYield(ctx);
+    return;
+  }
+  if (t === T_SOLID) {
+    const key = read32(ctx);
+    await hashFromKeyAsync(ctx, x, y, L, key, dst, off);
+    return;
+  }
+  const s = 1 << (L - 1);
+  const ch = chBuf[L];
+  let k = 0;
+  for (let i = 0; i < 4; i++) {
+    const cx = i >= 2 ? x + s : x;
+    const cy = (i & 1) ? y + s : y;
+    if (cx >= ctx.W || cy >= ctx.H) continue;
+    await visitAsync(ctx, cx, cy, L - 1, ch, k * 32);
+    k++;
+  }
+  intermediateHash(x, y, L, ch, k, dst, off);
+}
+
+/* Section-8 emission: traversal driven by the NEW image's node types, reading the
+   source stream (rctx.stream) and emitting 32-byte values via rctx.chunks.
+   rctx.{pix,sat} describe the SOURCE image; rctx.nsat describes the NEW image. */
+function emit32(rctx, bytes) { rctx.chunks.push(bytes.slice(0, 32)); }
+
+function redactSync(rctx, x, y, L, key) {
+  const st = nodeType(rctx.sat, rctx.W, rctx.H, x, y, L);
+  if (key === null && st === T_SOLID) key = read32(rctx);
+  const nt = nodeType(rctx.nsat, rctx.W, rctx.H, x, y, L);
+  if (nt === T_TRANS) {
+    const h = hBuf[L];
+    if (key !== null) hashFromKeySync(rctx, x, y, L, key, h, 0);
+    else visitSync(rctx, x, y, L, h, 0);   // st is Transparent or Mixed here
+    emit32(rctx, h);
+    return;
+  }
+  if (nt === T_SOLID) {
+    if (key === null) {
+      throw new Error("Unredaction attempt: a region is redacted in the source but opaque in the new image.");
+    }
+    emit32(rctx, key);
+    rctx.done += inArea(rctx.W, rctx.H, x, y, L);
+    return;
+  }
+  /* nt === Mixed */
+  if (st === T_TRANS) {
+    throw new Error("Unredaction attempt: a region is redacted in the source but partially opaque in the new image.");
+  }
+  const s = 1 << (L - 1);
+  if (key !== null) {
+    deriveSetup(L, key);
+    const kk = rkBuf[L];
+    for (let i = 0; i < 4; i++) {
+      const cx = i >= 2 ? x + s : x;
+      const cy = (i & 1) ? y + s : y;
+      if (cx >= rctx.W || cy >= rctx.H) continue;
+      deriveChild(L, cx, cy, L - 1, kk, 0);
+      /* Recursion only touches per-level state at levels < L, so innerSt/outerSt[L] survive. */
+      redactSync(rctx, cx, cy, L - 1, kk);
+    }
+  } else {
+    for (let i = 0; i < 4; i++) {
+      const cx = i >= 2 ? x + s : x;
+      const cy = (i & 1) ? y + s : y;
+      if (cx >= rctx.W || cy >= rctx.H) continue;
+      redactSync(rctx, cx, cy, L - 1, null);
+    }
+  }
+}
+
+async function redactAsync(rctx, x, y, L, key) {
+  if (L <= SYNC_LEVEL) {
+    redactSync(rctx, x, y, L, key);
+    await maybeYield(rctx);
+    return;
+  }
+  const st = nodeType(rctx.sat, rctx.W, rctx.H, x, y, L);
+  if (key === null && st === T_SOLID) key = read32(rctx);
+  const nt = nodeType(rctx.nsat, rctx.W, rctx.H, x, y, L);
+  if (nt === T_TRANS) {
+    const h = hBuf[L];
+    if (key !== null) await hashFromKeyAsync(rctx, x, y, L, key, h, 0);
+    else await visitAsync(rctx, x, y, L, h, 0);
+    emit32(rctx, h);
+    return;
+  }
+  if (nt === T_SOLID) {
+    if (key === null) {
+      throw new Error("Unredaction attempt: a region is redacted in the source but opaque in the new image.");
+    }
+    emit32(rctx, key);
+    rctx.done += inArea(rctx.W, rctx.H, x, y, L);
+    await maybeYield(rctx);
+    return;
+  }
+  if (st === T_TRANS) {
+    throw new Error("Unredaction attempt: a region is redacted in the source but partially opaque in the new image.");
+  }
+  const s = 1 << (L - 1);
+  if (key !== null) {
+    deriveSetup(L, key);
+    const kk = rkBuf[L];
+    for (let i = 0; i < 4; i++) {
+      const cx = i >= 2 ? x + s : x;
+      const cy = (i & 1) ? y + s : y;
+      if (cx >= rctx.W || cy >= rctx.H) continue;
+      deriveChild(L, cx, cy, L - 1, kk, 0);
+      await redactAsync(rctx, cx, cy, L - 1, kk);
+    }
+  } else {
+    for (let i = 0; i < 4; i++) {
+      const cx = i >= 2 ? x + s : x;
+      const cy = (i & 1) ? y + s : y;
+      if (cx >= rctx.W || cy >= rctx.H) continue;
+      await redactAsync(rctx, cx, cy, L - 1, null);
+    }
+  }
+}
+
+/* ════════════════════════════════ 4. ZIP container ════════════════════════════════ */
+
+const CRC_TABLE = (() => {
+  const t = new Int32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c;
+  }
+  return t;
+})();
+function crc32(data) {
+  let c = -1;
+  for (let i = 0; i < data.length; i++) c = CRC_TABLE[(c ^ data[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ -1) >>> 0;
+}
+
+function concatBytes(parts) {
+  let n = 0;
+  for (const p of parts) n += p.length;
+  const out = new Uint8Array(n);
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+
+/* Write a ZIP with all entries stored uncompressed (matches the reference writer). */
+function zipStore(entries) {
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0;
+  for (const e of entries) {
+    const name = enc.encode(e.name);
+    const data = e.data;
+    const crc = crc32(data);
+    const lh = new Uint8Array(30 + name.length);
+    const dv = new DataView(lh.buffer);
+    dv.setUint32(0, 0x04034b50, true);
+    dv.setUint16(4, 20, true);            // version needed
+    dv.setUint16(6, 0, true);             // flags
+    dv.setUint16(8, 0, true);             // method: store
+    dv.setUint16(10, 0, true);            // time
+    dv.setUint16(12, 0x21, true);         // date: 1980-01-01
+    dv.setUint32(14, crc, true);
+    dv.setUint32(18, data.length, true);
+    dv.setUint32(22, data.length, true);
+    dv.setUint16(26, name.length, true);
+    dv.setUint16(28, 0, true);
+    lh.set(name, 30);
+    parts.push(lh, data);
+    central.push({ name, crc, size: data.length, offset });
+    offset += lh.length + data.length;
+  }
+  const cdStart = offset;
+  for (const c of central) {
+    const ch = new Uint8Array(46 + c.name.length);
+    const dv = new DataView(ch.buffer);
+    dv.setUint32(0, 0x02014b50, true);
+    dv.setUint16(4, 20, true);            // made by
+    dv.setUint16(6, 20, true);            // needed
+    dv.setUint16(12, 0, true);            // time
+    dv.setUint16(14, 0x21, true);         // date
+    dv.setUint32(16, c.crc, true);
+    dv.setUint32(20, c.size, true);
+    dv.setUint32(24, c.size, true);
+    dv.setUint16(28, c.name.length, true);
+    dv.setUint32(42, c.offset, true);
+    ch.set(c.name, 46);
+    parts.push(ch);
+    offset += ch.length;
+  }
+  const eocd = new Uint8Array(22);
+  const dv = new DataView(eocd.buffer);
+  dv.setUint32(0, 0x06054b50, true);
+  dv.setUint16(8, central.length, true);
+  dv.setUint16(10, central.length, true);
+  dv.setUint32(12, offset - cdStart, true);
+  dv.setUint32(16, cdStart, true);
+  parts.push(eocd);
+  return concatBytes(parts);
+}
+
+async function inflateRaw(data) {
+  if (typeof DecompressionStream === "undefined") {
+    throw new Error("This archive uses deflate compression, which this browser cannot decompress (DecompressionStream unavailable).");
+  }
+  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/* Parse a ZIP via its central directory; first entry with a given name wins (reference behavior). */
+function zipParse(bytes) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let eo = -1;
+  const min = Math.max(0, bytes.length - 22 - 65535);
+  for (let i = bytes.length - 22; i >= min; i--) {
+    if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 0x05 && bytes[i + 3] === 0x06) { eo = i; break; }
+  }
+  if (eo < 0) throw new Error("Not a ZIP archive (no end-of-central-directory record found).");
+  const count = dv.getUint16(eo + 10, true);
+  const cdOff = dv.getUint32(eo + 16, true);
+  const dec = new TextDecoder();
+  const entries = new Map();
+  let p = cdOff;
+  for (let i = 0; i < count; i++) {
+    if (p + 46 > bytes.length || dv.getUint32(p, true) !== 0x02014b50) {
+      throw new Error("Corrupt ZIP central directory.");
+    }
+    const method = dv.getUint16(p + 10, true);
+    const crc = dv.getUint32(p + 16, true);
+    const csize = dv.getUint32(p + 20, true);
+    const usize = dv.getUint32(p + 24, true);
+    const nlen = dv.getUint16(p + 28, true);
+    const elen = dv.getUint16(p + 30, true);
+    const clen = dv.getUint16(p + 32, true);
+    const lho = dv.getUint32(p + 42, true);
+    const name = dec.decode(bytes.subarray(p + 46, p + 46 + nlen));
+    if (!entries.has(name)) entries.set(name, { method, crc, csize, usize, lho });
+    p += 46 + nlen + elen + clen;
+  }
+  return {
+    names: [...entries.keys()],
+    has: n => entries.has(n),
+    async get(n) {
+      const e = entries.get(n);
+      if (!e) return null;
+      if (e.lho + 30 > bytes.length || dv.getUint32(e.lho, true) !== 0x04034b50) {
+        throw new Error("Corrupt ZIP local header for entry " + JSON.stringify(n) + ".");
+      }
+      const nl = dv.getUint16(e.lho + 26, true);
+      const el = dv.getUint16(e.lho + 28, true);
+      const start = e.lho + 30 + nl + el;
+      const comp = bytes.subarray(start, start + e.csize);
+      let out;
+      if (e.method === 0) out = comp;
+      else if (e.method === 8) out = await inflateRaw(comp);
+      else throw new Error("Unsupported ZIP compression method " + e.method + " for entry " + JSON.stringify(n) + ".");
+      if (out.length !== e.usize) throw new Error("ZIP entry " + JSON.stringify(n) + ": size mismatch.");
+      if (crc32(out) !== (e.crc >>> 0)) throw new Error("ZIP entry " + JSON.stringify(n) + ": CRC mismatch (corrupt archive).");
+      return out;
+    }
+  };
+}
+
+/* ═══════════════════════ 5. Archive logic (format-level, DOM-free) ═══════════════════════ */
+
+function latin1(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return s;
+}
+
+function parseHashText(raw) {
+  if (raw.length !== 65) throw new Error("hash.txt must be exactly 65 bytes (got " + raw.length + ").");
+  if (raw[0] !== 0x52) throw new Error("hash.txt must start with 'R'.");
+  const hex = latin1(raw.subarray(1));
+  if (!/^[0-9a-fA-F]{64}$/.test(hex)) throw new Error("hash.txt does not contain 64 hex characters.");
+  return "R" + hex.toLowerCase();
+}
+
+function isPNG(b) {
+  return b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 &&
+         b[4] === 0x0d && b[5] === 0x0a && b[6] === 0x1a && b[7] === 0x0a;
+}
+
+/* Canonicalize decoded RGBA pixels: every pixel must be opaque (A=255) or fully
+   transparent; A=0 pixels get RGB forced to 0. Returns a fresh buffer. */
+function canonicalize(data) {
+  const pix = new Uint8ClampedArray(data);
+  let transparent = 0;
+  for (let i = 0; i < pix.length; i += 4) {
+    const a = pix[i + 3];
+    if (a === 255) continue;
+    if (a === 0) { pix[i] = 0; pix[i + 1] = 0; pix[i + 2] = 0; transparent++; continue; }
+    throw new Error("Image contains a partially transparent pixel (alpha=" + a + "). Only fully opaque or fully redacted pixels are allowed.");
+  }
+  return { pix, transparent };
+}
+
+/* Run section-5 verification over parsed archive data. */
+async function runVerify(parsed, onProgress) {
+  const { W, H, pix, stream } = parsed;
+  const sat = buildSAT(pix, W, H);
+  const ctx = { pix, W, H, sat, stream, pos: 0, done: 0, total: W * H, lastYield: performance.now(), onProgress: onProgress || null };
+  const root = new Uint8Array(32);
+  await visitAsync(ctx, 0, 0, rootLevel(W, H), root, 0);
+  if (onProgress) onProgress(ctx.total, ctx.total);
+  const computed = finalHashHex(W, H, root);
+  const trailing = stream.length - ctx.pos;
+  const stride = W + 1;
+  const redacted = sat[H * stride + W];
+  return { computed, match: computed === parsed.storedHash, trailing, redacted, sat };
+}
+
+/* Compute the redactable hash of a fully opaque image with a given root key (create path). */
+async function computeFreshHash(pix, W, H, rootKey, onProgress) {
+  const sat = buildSAT(pix, W, H);
+  const ctx = { pix, W, H, sat, stream: null, pos: 0, done: 0, total: W * H, lastYield: performance.now(), onProgress: onProgress || null };
+  const root = new Uint8Array(32);
+  await hashFromKeyAsync(ctx, 0, 0, rootLevel(W, H), rootKey, root, 0);
+  if (onProgress) onProgress(ctx.total, ctx.total);
+  return finalHashHex(W, H, root);
+}
+
+/* Emit the redacted node.data stream (section 8). srcPix/srcSat = source, nPix/nSat = new image. */
+async function emitRedactedStream(srcPix, srcSat, nSat, W, H, stream, onProgress) {
+  const rctx = {
+    pix: srcPix, sat: srcSat, nsat: nSat, W, H,
+    stream, pos: 0, chunks: [],
+    done: 0, total: W * H, lastYield: performance.now(), onProgress: onProgress || null
+  };
+  await redactAsync(rctx, 0, 0, rootLevel(W, H), null);
+  if (onProgress) onProgress(rctx.total, rctx.total);
+  return { nodeData: concatBytes(rctx.chunks), trailing: stream.length - rctx.pos };
+}
+
+function randomRootKey() {
+  const key = new Uint8Array(32);
+  for (let attempt = 0; attempt < 8; attempt++) {
+    crypto.getRandomValues(key);
+    let same = true;
+    for (let i = 1; i < 32; i++) if (key[i] !== key[0]) { same = false; break; }
+    if (!same) return key;
+  }
+  throw new Error("Random number generator failure: could not produce a usable root key.");
+}
+
+const README_TEXT =
+"This archive contains a redacted image together with cryptographic\n" +
+"verification material (format: RedactableHashQuadtreeV1).\n" +
+"\n" +
+"image.png is the image with some areas removed (fully transparent\n" +
+"pixels). node.data contains the keys and hashes that let a verifier\n" +
+"recompute the original redactable hash (hash.txt) from the visible\n" +
+"pixels alone: the visible areas are proven to match the original,\n" +
+"while nothing is revealed about the redacted areas.\n" +
+"\n" +
+"Verify with any compatible RedactableHashQuadtreeV1 implementation.\n" +
+"Always display redacted areas with a clearly visible indicator\n" +
+"(e.g. an animated rainbow), never as flat black or white.\n";
+
+/* ═══════════════════════════════ 6. Startup self-tests ═══════════════════════════════ */
+
+function hmac32Ref(key, msg) {
+  const ip = new Uint8Array(64).fill(0x36), op = new Uint8Array(64).fill(0x5c);
+  for (let i = 0; i < key.length; i++) { ip[i] ^= key[i]; op[i] ^= key[i]; }
+  const inner = new Uint8Array(64 + msg.length);
+  inner.set(ip); inner.set(msg, 64);
+  const ih = new Uint8Array(32);
+  sha256Into(ih, inner);
+  const outer = new Uint8Array(96);
+  outer.set(op); outer.set(ih, 64);
+  const out = new Uint8Array(32);
+  sha256Into(out, outer);
+  return out;
+}
+
+function selfTest() {
+  /* SHA-256 vectors */
+  if (sha256Hex(new Uint8Array([0x61, 0x62, 0x63])) !==
+      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") {
+    throw new Error("SHA-256 self-test failed (\"abc\").");
+  }
+  if (sha256Hex(new Uint8Array(0)) !==
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855") {
+    throw new Error("SHA-256 self-test failed (empty input).");
+  }
+  /* Specialized child-key derivation vs generic HMAC */
+  const key = new Uint8Array(32);
+  for (let i = 0; i < 32; i++) key[i] = i * 7 + 3;
+  deriveSetup(3, key);
+  const got = new Uint8Array(32);
+  deriveChild(3, 0x1234, 0x0102, 7, got, 0);
+  const want = hmac32Ref(key, new Uint8Array([0x12, 0x34, 0x01, 0x02, 0x07, 0x01]));
+  if (toHex(got) !== toHex(want)) throw new Error("HMAC child-key derivation self-test failed.");
+  /* Specialized pixel hash vs generic construction */
+  const blinder = new Uint8Array(32);
+  for (let i = 0; i < 32; i++) blinder[i] = 255 - i;
+  const ph = new Uint8Array(32);
+  pixelHash(5, 9, blinder, 1, 2, 3, ph, 0);
+  const msg = new Uint8Array(41);
+  msg[0] = 0x50;
+  writeNodeID(msg, 1, 5, 9, 0);
+  msg.set(blinder, 6);
+  msg[38] = 1; msg[39] = 2; msg[40] = 3;
+  if (toHex(ph) !== sha256Hex(msg)) throw new Error("Pixel-hash self-test failed.");
+  /* CRC-32 vector */
+  if (crc32(new TextEncoder().encode("123456789")) !== 0xcbf43926) {
+    throw new Error("CRC-32 self-test failed.");
+  }
+  /* Worked-example root levels from the spec */
+  if (rootLevel(1, 1) !== 0 || rootLevel(800, 600) !== 10 || rootLevel(255, 1) !== 8 ||
+      rootLevel(1024, 1024) !== 10 || rootLevel(1025, 1) !== 11) {
+    throw new Error("Root-level self-test failed.");
+  }
+}
+
+/* Exposed for debugging and for the automated (Node-based) conformance test harness. */
+globalThis.__RH = {
+  VERSION, T_SOLID, T_TRANS, T_MIXED, SYNC_LEVEL,
+  sha256Hex, toHex, hmac32Ref, selfTest,
+  rootLevel, buildSAT, nodeType, inArea,
+  visitSync, visitAsync, hashFromKeySync, hashFromKeyAsync, redactSync, redactAsync,
+  finalHashHex, computeFreshHash, runVerify, emitRedactedStream,
+  parseHashText, canonicalize, randomRootKey,
+  zipStore, zipParse, crc32, concatBytes, latin1, isPNG
+};
+
+/* ═══════════════════════════ 7. Browser-only: image codec ═══════════════════════════ */
+
+async function decodeImageBytes(bytes) {
+  const blob = new Blob([bytes]);
+  let bmp = null;
+  try {
+    bmp = await createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+  } catch (e1) {
+    try { bmp = await createImageBitmap(blob); } catch (e2) { bmp = null; }
+  }
+  let w, h, source, cleanup = null;
+  if (bmp) {
+    w = bmp.width; h = bmp.height; source = bmp;
+    cleanup = () => { if (bmp.close) bmp.close(); };
+  } else {
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = await new Promise((res, rej) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = () => rej(new Error("Could not decode the image."));
+        im.src = url;
+      });
+      w = img.naturalWidth; h = img.naturalHeight; source = img;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  try {
+    if (!w || !h) throw new Error("Could not decode the image (zero size).");
+    if (w > 65535 || h > 65535) throw new Error("Image too large: width and height must be at most 65535.");
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(source, 0, 0);
+    return g.getImageData(0, 0, w, h);
+  } finally {
+    if (cleanup) cleanup();
+  }
+}
+
+/* Encode canonical pixels to PNG and verify a lossless round trip. */
+async function encodePNG(pix, W, H) {
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  g.putImageData(new ImageData(new Uint8ClampedArray(pix), W, H), 0, 0);
+  const blob = await new Promise((res, rej) =>
+    c.toBlob(b => b ? res(b) : rej(new Error("PNG encoding failed.")), "image/png"));
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const back = await decodeImageBytes(bytes);
+  if (back.width !== W || back.height !== H) throw new Error("PNG round-trip check failed (size changed).");
+  const bp = back.data;
+  for (let i = 0; i < pix.length; i++) {
+    if (bp[i] !== pix[i]) {
+      throw new Error("PNG round-trip check failed: this browser's image pipeline altered pixel values, so a verifiable archive cannot be written safely.");
+    }
+  }
+  return bytes;
+}
+
+/* Parse + canonicalize a full archive (browser path; decodes image.png). */
+async function parseArchive(bytes) {
+  const zip = zipParse(bytes);
+  const verRaw = await zip.get("hash-version.txt");
+  if (!verRaw) throw new Error("Missing hash-version.txt — this is not a redactable hash archive.");
+  if (latin1(verRaw) !== VERSION) {
+    throw new Error("Unsupported hash version: " + JSON.stringify(latin1(verRaw).slice(0, 64)) + " (expected " + VERSION + ").");
+  }
+  const hashRaw = await zip.get("hash.txt");
+  if (!hashRaw) throw new Error("Missing hash.txt.");
+  const storedHash = parseHashText(hashRaw);
+  const png = await zip.get("image.png");
+  if (!png) throw new Error("Missing image.png.");
+  if (!isPNG(png)) throw new Error("image.png is not a PNG file (this implementation accepts only PNG payloads, per the spec).");
+  const stream = await zip.get("node.data");
+  if (!stream) throw new Error("Missing node.data.");
+  const img = await decodeImageBytes(png);
+  if (img.width < 1 || img.height < 1) throw new Error("Invalid image dimensions.");
+  const { pix, transparent } = canonicalize(img.data);
+  return { W: img.width, H: img.height, pix, transparent, stream, storedHash, hashRaw, verRaw };
+}
+
+/* ════════════════════════════════════ 8. UI ════════════════════════════════════ */
+
+function initUI() {
+  const $ = id => document.getElementById(id);
+  let busy = false;
+
+  /* ---- generic helpers ---- */
+  function setStatus(el, kind, msg) {
+    el.className = "status" + (kind ? " " + kind : "");
+    el.textContent = msg || "";
+    el.hidden = !msg;
+  }
+  function setBar(barEl, frac) {
+    if (frac === null) { barEl.hidden = true; return; }
+    barEl.hidden = false;
+    barEl.firstElementChild.style.width = (Math.min(1, Math.max(0, frac)) * 100).toFixed(1) + "%";
+  }
+  function progressInto(barEl, statusEl, label) {
+    let last = -1;
+    return (done, total) => {
+      const f = total ? done / total : 0;
+      const pct = Math.floor(f * 100);
+      if (pct !== last) {
+        last = pct;
+        setBar(barEl, f);
+        setStatus(statusEl, "", label + "… " + pct + "%");
+      }
+    };
+  }
+  function setDownload(a, bytes, filename) {
+    if (a._url) URL.revokeObjectURL(a._url);
+    a._url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }));
+    a.href = a._url;
+    a.download = filename;
+    a.hidden = false;
+  }
+  function baseName(name) {
+    return name.replace(/\.(redactable|redacted)\.zip$/i, "")
+               .replace(/\.(png|jpe?g|gif|webp|bmp|avif|zip)$/i, "") || "image";
+  }
+  function hashHTMLInto(el, hash) {
+    el.textContent = "";
+    const r = document.createElement("span");
+    r.className = "r";
+    r.textContent = hash.slice(0, 1);
+    el.appendChild(r);
+    el.appendChild(document.createTextNode(hash.slice(1)));
+  }
+  async function guarded(statusEl, barEl, fn) {
+    if (busy) return;
+    busy = true;
+    try {
+      await fn();
+    } catch (e) {
+      console.error(e);
+      setBar(barEl, null);
+      setStatus(statusEl, "bad", "Error: " + (e && e.message ? e.message : String(e)));
+    } finally {
+      busy = false;
+    }
+  }
+
+  /* ---- animated viewer (spec section 9: unmistakable indicator for redacted areas) ---- */
+  const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const viewers = new Map();
+  function paintRainbow(g, W, H, t) {
+    const base = (t % 6000) / 6000 * 360;
+    const grad = g.createLinearGradient(0, 0, W, H);
+    for (let i = 0; i <= 6; i++) {
+      grad.addColorStop(i / 6, "hsl(" + ((base + i * 60) % 360) + " 95% 55%)");
+    }
+    g.fillStyle = grad;
+    g.fillRect(0, 0, W, H);
+  }
+  function stopViewer(canvas) {
+    const v = viewers.get(canvas);
+    if (v) { cancelAnimationFrame(v.raf); viewers.delete(canvas); }
+  }
+  function startViewer(canvas, pix, W, H, overlayFn) {
+    stopViewer(canvas);
+    canvas.width = W; canvas.height = H;
+    canvas.style.imageRendering = (W <= 256 && H <= 256) ? "pixelated" : "auto";
+    const off = document.createElement("canvas");
+    off.width = W; off.height = H;
+    off.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(pix), W, H), 0, 0);
+    const g = canvas.getContext("2d");
+    const state = { raf: 0, dirty: true };
+    function frame(t) {
+      if (!REDUCED || state.dirty) {
+        state.dirty = false;
+        paintRainbow(g, W, H, REDUCED ? 1500 : t);
+        g.drawImage(off, 0, 0);
+        if (overlayFn) overlayFn(g);
+      }
+      state.raf = requestAnimationFrame(frame);
+    }
+    state.raf = requestAnimationFrame(frame);
+    viewers.set(canvas, state);
+    return state;
+  }
+
+  /* ---- tabs ---- */
+  const tabs = [["create", $("tabbtn-create"), $("tab-create")],
+                ["redact", $("tabbtn-redact"), $("tab-redact")],
+                ["verify", $("tabbtn-verify"), $("tab-verify")]];
+  for (const [, btn, panel] of tabs) {
+    btn.addEventListener("click", () => {
+      for (const [, b, p] of tabs) {
+        const sel = b === btn;
+        b.setAttribute("aria-selected", String(sel));
+        p.hidden = !sel;
+      }
+    });
+  }
+
+  /* ---- shared: load + verify an archive file ---- */
+  async function loadAndVerify(file, statusEl, barEl) {
+    setStatus(statusEl, "", "Reading archive…");
+    setBar(barEl, 0);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const parsed = await parseArchive(bytes);
+    const res = await runVerify(parsed, progressInto(barEl, statusEl, "Verifying"));
+    setBar(barEl, null);
+    return { parsed, res };
+  }
+
+  /* ════ Create tab ════ */
+  const cStatus = $("c-status"), cBar = $("c-bar");
+  $("c-file").addEventListener("change", e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    guarded(cStatus, cBar, async () => {
+      $("c-result").hidden = true;
+      $("c-dl").hidden = true;
+      $("c-canvas").hidden = true;
+      setStatus(cStatus, "", "Decoding image…");
+      setBar(cBar, 0);
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const img = await decodeImageBytes(bytes);
+      const { pix, transparent } = canonicalize(img.data);
+      if (transparent > 0) {
+        throw new Error("The input image contains " + transparent + " transparent pixel(s). A redactable file must start from a fully opaque image.");
+      }
+      const W = img.width, H = img.height;
+      const rootKey = randomRootKey();
+      const hash = await computeFreshHash(pix, W, H, rootKey, progressInto(cBar, cStatus, "Hashing"));
+      setStatus(cStatus, "", "Encoding PNG…");
+      const png = await encodePNG(pix, W, H);
+      const enc = new TextEncoder();
+      const zipBytes = zipStore([
+        { name: "image.png", data: png },
+        { name: "node.data", data: rootKey },
+        { name: "hash.txt", data: enc.encode(hash) },
+        { name: "hash-version.txt", data: enc.encode(VERSION) }
+      ]);
+      setStatus(cStatus, "", "Self-verifying the produced archive…");
+      const check = await runVerify(await parseArchive(zipBytes), progressInto(cBar, cStatus, "Self-verifying"));
+      if (!check.match || check.computed !== hash) {
+        throw new Error("Internal self-verification failed — refusing to offer a broken archive.");
+      }
+      setBar(cBar, null);
+      setStatus(cStatus, "ok", "Created and self-verified ✓ — " + W + "×" + H + " px. Publish the hash below; keep the archive to redact later.");
+      hashHTMLInto($("c-hash"), hash);
+      $("c-copy").onclick = () => navigator.clipboard.writeText(hash).catch(() => {});
+      setDownload($("c-dl"), zipBytes, baseName(file.name) + ".redactable.zip");
+      $("c-canvas").hidden = false;
+      startViewer($("c-canvas"), pix, W, H, null);
+      $("c-result").hidden = false;
+    });
+  });
+
+  /* ════ Redact tab ════ */
+  const rStatus = $("r-status"), rBar = $("r-bar"), rCanvas = $("r-canvas");
+  const ed = { parsed: null, sat: null, rects: [], drag: null, view: null, fileName: "" };
+
+  function edOverlay(g) {
+    const W = ed.parsed.W;
+    g.save();
+    g.lineWidth = Math.max(1, W / 700);
+    for (const r of ed.rects) {
+      g.fillStyle = "rgba(255, 60, 60, 0.45)";
+      g.fillRect(r.x, r.y, r.w, r.h);
+      g.strokeStyle = "rgba(255, 255, 255, 0.85)";
+      g.strokeRect(r.x, r.y, r.w, r.h);
+    }
+    if (ed.drag) {
+      const d = ed.drag;
+      const x = Math.min(d.x0, d.x1), y = Math.min(d.y0, d.y1);
+      const w = Math.abs(d.x1 - d.x0) + 1, h = Math.abs(d.y1 - d.y0) + 1;
+      g.fillStyle = "rgba(255, 60, 60, 0.3)";
+      g.fillRect(x, y, w, h);
+      g.setLineDash([4, 3]);
+      g.strokeStyle = "rgba(255, 255, 255, 0.9)";
+      g.strokeRect(x, y, w, h);
+    }
+    g.restore();
+  }
+  function edDirty() {
+    if (ed.view) ed.view.dirty = true;
+    $("r-count").textContent = ed.rects.length + " pending rectangle" + (ed.rects.length === 1 ? "" : "s");
+  }
+  function evToPix(e) {
+    const r = rCanvas.getBoundingClientRect();
+    const W = ed.parsed.W, H = ed.parsed.H;
+    const x = Math.floor((e.clientX - r.left) * W / r.width);
+    const y = Math.floor((e.clientY - r.top) * H / r.height);
+    return [Math.max(0, Math.min(W - 1, x)), Math.max(0, Math.min(H - 1, y))];
+  }
+  rCanvas.addEventListener("pointerdown", e => {
+    if (!ed.parsed || busy) return;
+    rCanvas.setPointerCapture(e.pointerId);
+    const [x, y] = evToPix(e);
+    ed.drag = { x0: x, y0: y, x1: x, y1: y };
+    edDirty();
+    e.preventDefault();
+  });
+  rCanvas.addEventListener("pointermove", e => {
+    if (!ed.drag) return;
+    const [x, y] = evToPix(e);
+    ed.drag.x1 = x; ed.drag.y1 = y;
+    edDirty();
+  });
+  rCanvas.addEventListener("pointerup", e => {
+    if (!ed.drag) return;
+    const d = ed.drag;
+    ed.drag = null;
+    ed.rects.push({
+      x: Math.min(d.x0, d.x1), y: Math.min(d.y0, d.y1),
+      w: Math.abs(d.x1 - d.x0) + 1, h: Math.abs(d.y1 - d.y0) + 1
+    });
+    edDirty();
+  });
+  rCanvas.addEventListener("pointercancel", () => { ed.drag = null; edDirty(); });
+  $("r-undo").addEventListener("click", () => { ed.rects.pop(); edDirty(); });
+  $("r-clear").addEventListener("click", () => { ed.rects.length = 0; edDirty(); });
+
+  $("r-file").addEventListener("change", e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    guarded(rStatus, rBar, async () => {
+      $("r-editor").hidden = true;
+      $("r-result").hidden = true;
+      $("r-dl").hidden = true;
+      ed.parsed = null; ed.rects.length = 0; ed.drag = null; ed.fileName = file.name;
+      const { parsed, res } = await loadAndVerify(file, rStatus, rBar);
+      if (!res.match) {
+        setStatus(rStatus, "bad",
+          "Hash MISMATCH — this archive does not verify, so it cannot be redacted.\nStored:   " + parsed.storedHash + "\nComputed: " + res.computed);
+        return;
+      }
+      ed.parsed = parsed;
+      ed.sat = res.sat;
+      let msg = "Verified ✓ " + parsed.storedHash + "\n" + parsed.W + "×" + parsed.H + " px, " +
+                res.redacted + " pixel(s) already redacted.";
+      if (res.trailing > 0) msg += "\nWarning: node.data has " + res.trailing + " trailing byte(s) after the traversal.";
+      setStatus(rStatus, res.trailing > 0 ? "warn" : "ok", msg);
+      $("r-editor").hidden = false;
+      ed.view = startViewer(rCanvas, parsed.pix, parsed.W, parsed.H, edOverlay);
+      edDirty();
+    });
+  });
+
+  $("r-apply").addEventListener("click", () => {
+    if (!ed.parsed) return;
+    guarded(rStatus, rBar, async () => {
+      const { parsed, sat } = ed;
+      const W = parsed.W, H = parsed.H;
+      $("r-result").hidden = true;
+      $("r-dl").hidden = true;
+      const npix = new Uint8ClampedArray(parsed.pix);
+      for (const r of ed.rects) {
+        for (let y = r.y; y < r.y + r.h; y++) {
+          npix.fill(0, (y * W + r.x) * 4, (y * W + r.x + r.w) * 4);
+        }
+      }
+      const nsat = buildSAT(npix, W, H);
+      const newRedacted = nsat[H * (W + 1) + W];
+      const { nodeData, trailing } = await emitRedactedStream(
+        parsed.pix, sat, nsat, W, H, parsed.stream, progressInto(rBar, rStatus, "Redacting"));
+      setStatus(rStatus, "", "Encoding PNG…");
+      const png = await encodePNG(npix, W, H);
+      const zipBytes = zipStore([
+        { name: "README.txt", data: new TextEncoder().encode(README_TEXT) },
+        { name: "node.data", data: nodeData },
+        { name: "image.png", data: png },
+        { name: "hash.txt", data: parsed.hashRaw },          // copied verbatim from source
+        { name: "hash-version.txt", data: parsed.verRaw }    // copied verbatim from source
+      ]);
+      setStatus(rStatus, "", "Self-verifying the produced archive…");
+      const check = await runVerify(await parseArchive(zipBytes), progressInto(rBar, rStatus, "Self-verifying"));
+      if (!check.match) {
+        throw new Error("Internal self-verification of the redacted archive failed — refusing to offer a broken file.");
+      }
+      setBar(rBar, null);
+      setStatus(rStatus, "ok", "Verified source ✓ " + parsed.storedHash);
+      let msg = "Redacted archive created and self-verified ✓ — " + newRedacted + " of " + (W * H) +
+                " pixels (" + (100 * newRedacted / (W * H)).toFixed(1) + "%) now redacted. The redactable hash is unchanged.";
+      if (trailing > 0) msg += "\nWarning: " + trailing + " trailing byte(s) in the source node.data were not carried over.";
+      const rs = $("r-result-status");
+      setStatus(rs, trailing > 0 ? "warn" : "ok", msg);
+      setDownload($("r-dl"), zipBytes, baseName(ed.fileName) + ".redacted.zip");
+      $("r-result").hidden = false;
+    });
+  });
+
+  /* ════ Verify tab ════ */
+  const vStatus = $("v-status"), vBar = $("v-bar");
+  $("v-file").addEventListener("change", e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    guarded(vStatus, vBar, async () => {
+      $("v-result").hidden = true;
+      const { parsed, res } = await loadAndVerify(file, vStatus, vBar);
+      setStatus(vStatus, "", "");
+      const badge = $("v-badge");
+      badge.className = "badge " + (res.match ? "ok" : "bad");
+      badge.textContent = res.match ? "HASH VERIFIED" : "HASH MISMATCH";
+      $("v-stored").textContent = parsed.storedHash;
+      $("v-computed").textContent = res.computed;
+      $("v-dims").textContent = parsed.W + " × " + parsed.H + " px";
+      $("v-red").textContent = res.redacted + " px (" + (100 * res.redacted / (parsed.W * parsed.H)).toFixed(1) + "%)";
+      const warn = $("v-warn");
+      if (res.trailing > 0) {
+        warn.hidden = false;
+        warn.textContent = "Warning: node.data contains " + res.trailing + " trailing byte(s) after the traversal consumed its input.";
+      } else {
+        warn.hidden = true;
+      }
+      startViewer($("v-canvas"), parsed.pix, parsed.W, parsed.H, null);
+      $("v-result").hidden = false;
+    });
+  });
+}
+
+/* ════════════════════════════════════ boot ════════════════════════════════════ */
+
+if (typeof document !== "undefined" && document.getElementById("boot-error")) {
+  try {
+    selfTest();
+    if (!(crypto && crypto.getRandomValues)) throw new Error("WebCrypto getRandomValues is unavailable.");
+    initUI();
+  } catch (e) {
+    console.error(e);
+    const el = document.getElementById("boot-error");
+    el.hidden = false;
+    el.textContent = "Startup self-test failed — this browser cannot run the tool safely: " +
+      (e && e.message ? e.message : String(e));
+  }
+}
+</script>
+</body>
+</html>

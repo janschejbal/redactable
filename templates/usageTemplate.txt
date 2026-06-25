@@ -1,0 +1,48 @@
+{{.Name}} (version {{.Version}})
+Create and verify Redactable Hash values for images, and produce redacted
+versions that provably match this value.
+
+Usage: {{.Name}} subcommand args...
+
+  {{.Name}} create <imagefile.png> [-f]
+    Generate a redactable version of the image, writing the data necessary to
+    redact it to "imagefile.redactable.zip".
+
+    Due to randomness that has to be included to keep redacted parts of the
+    image secret, each redactable version has a different Redactable Hash
+    value!
+
+  {{.Name}} redact <sourcefile.redactable.zip> <redacted.png> <outputfile> [-f]
+    Generate a redacted version of the original redactable image, using the
+    redactions from redacted.png. The redacted image must match the original
+    image except for redacted areas that must be fully transparent.
+
+    The redacted version will be written to outputfile.redacted.zip (extension
+    appended automatically) and will have the same Redactable Hash as the
+    source file.
+    
+  {{.Name}} hash <image.redacted.zip>
+    Calculate and display the Redactable Hash of image.redacted.zip (can also
+    be used on redactable but unredacted files).
+
+    If an image has the same Redactable Hash value as an unredacted original,
+    then all pixels that have not been redacted match the pixels in the
+    original file. (The opposite is not true: Multiple distinct Redactable Hash
+    values can be generated for the same image; see the help text for the
+    "create" subcommand).
+
+  {{.Name}} view <image.redacted.zip>
+    Display the contents of the redactable/redacted image file (including the
+    Redactable Hash and the image itself).
+
+  {{.Name}} json <image.redacted.zip>
+    Display the contents of the redactable/redacted image file (including the
+    Redactable Hash and the image itself) as machine-readable JSON on STDOUT.
+    Since this includes the image, this can print several megabytes of text.
+
+  {{.Name}} help
+    Print this text.
+
+Flags:
+  -f  force overwriting existing output files
+

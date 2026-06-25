@@ -1,0 +1,249 @@
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Redactable Hash viewer</title>
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQUlEQVQoz2P4TyJgIF0Dw38S0HDRQPtgBWIGBInMgLCRZdE5WElkUxAakE2Cs9GsZcC0Dr/ZRDkJzSoGZJNoFawA+uM935cmda4AAAAASUVORK5CYII=">
+<style>
+  @keyframes rainbow {
+    /* manually tuned to look more even */
+    0.000%  { background-color: hsl(0,100%,50%); }
+    2.777%  { background-color: hsl(10,100%,50%); }
+    5.555%  { background-color: hsl(20,100%,50%); }
+    8.333%  { background-color: hsl(30,100%,50%); }
+    11.111% { background-color: hsl(40,100%,50%); }
+    13.888% { background-color: hsl(45,100%,50%); }
+    16.667% { background-color: hsl(50,100%,50%); }
+    19.444% { background-color: hsl(55,100%,50%); }
+    22.222% { background-color: hsl(60,100%,50%); }
+    25.000% { background-color: hsl(70,100%,50%); }
+    27.777% { background-color: hsl(90,100%,50%); }
+    30.555% { background-color: hsl(110,100%,50%); }
+    33.333% { background-color: hsl(120,100%,50%); }
+    36.111% { background-color: hsl(130,100%,50%); }
+    38.888% { background-color: hsl(145,100%,50%); }
+    41.667% { background-color: hsl(160,100%,50%); }
+    44.444% { background-color: hsl(170,100%,50%); }
+    47.222% { background-color: hsl(175,100%,50%); }
+    50.000% { background-color: hsl(180,100%,50%); }
+    52.777% { background-color: hsl(185,100%,50%); }
+    55.555% { background-color: hsl(190,100%,50%); }
+    58.333% { background-color: hsl(200,100%,50%); }
+    61.111% { background-color: hsl(215,100%,50%); }
+    63.888% { background-color: hsl(225,100%,50%); }
+    66.667% { background-color: hsl(240,100%,50%); }
+    69.444% { background-color: hsl(250,100%,50%); }
+    72.222% { background-color: hsl(260,100%,50%); }
+    75.000% { background-color: hsl(270,100%,50%); }
+    77.777% { background-color: hsl(280,100%,50%); }
+    80.555% { background-color: hsl(290,100%,50%); }
+    83.333% { background-color: hsl(300,100%,50%); }
+    86.000% { background-color: hsl(310,100%,50%); }
+    88.888% { background-color: hsl(315,100%,50%); }
+    91.667% { background-color: hsl(325,100%,50%); }
+    94.444% { background-color: hsl(335,100%,50%); }
+    97.222% { background-color: hsl(345,100%,50%); }
+    100.00% { background-color: hsl(360,100%,50%); }
+  }
+  @keyframes flash-red {
+    0%      { background-color: #000; }
+    10%     { background-color: #000; }
+    10.1%   { background-color: #f00; }
+    90%     { background-color: #f00; }
+    90.1%   { background-color: #fff; }
+    100%%   { background-color: #fff; }
+  }
+
+  .fineprint {
+    font-size: 80%;
+  }
+
+  .warning {
+    color: #f00;
+  }
+
+  #field-rhash {
+    border: 4px solid #060;
+    padding: 20px 30px;
+    margin: 10px auto;
+    text-align: center;
+    font-size: 20px;
+    font-weight: bold;
+    color: #030;
+    background-color: #afa;
+    overflow-wrap: break-word;
+  }
+
+  .par {
+    margin-top: 18px;
+    margin-bottom: 18px;
+  }
+
+  #viewer {
+    text-align: center;
+  }
+
+  #settings {
+    background-color: #eee;
+    text-align: center;
+    padding: 5px;
+  }
+
+  #imgouter {
+    background-color: #f8f8f8;
+    overflow: scroll;
+    max-height: 90vh;
+    padding: 10px;
+  }
+
+  #imgholder {
+    border: double 5px black;
+    display: inline-block;
+    /* Will be shown once the image is loaded. Needs to be displayed to ensure the image is loaded. */
+    visibility: hidden;
+  }
+
+  #imgloading {
+    height: 300px;
+  }
+
+  #image {
+  }
+
+  body {
+    font-family: sans-serif;
+    font-size: 14px;
+    background-color: #f8f8f8;
+    padding: 20px;
+  }
+
+</style>
+
+<script>
+'use strict';
+const data = __JSON_DATA__PLACEHOLDER__;
+
+function viewmode() {
+  const image = document.getElementById('image');
+  const imgholder = document.getElementById('imgholder');
+  const colorpicker = document.getElementById('viewmode-color');
+
+  const mode = document.getElementById('viewmode').value;
+
+  if (mode == 'rainbow') {
+    image.style.filter = '';
+    colorpicker.style.visibility = 'hidden';
+    imgholder.style.backgroundColor = '';
+    imgholder.style.animation = 'rainbow 2000ms infinite linear';
+  } else if (mode == 'redactions') {
+    image.style.filter = 'grayscale(100%)';
+    colorpicker.style.visibility = 'hidden';
+    imgholder.style.backgroundColor = '';
+    imgholder.style.animation = 'flash-red 1000ms infinite linear';
+  } else if (mode == 'calm') {
+    image.style.filter = '';
+    colorpicker.style.visibility = 'visible';
+    imgholder.style.animation = '';
+    imgholder.style.backgroundColor = colorpicker.value;
+  } else {
+    alert('Unknown view mode (this is a bug): ' + mode);
+  }
+}
+
+function viewmodeZoom() {
+  const image = document.getElementById('image');
+  const mode = document.getElementById('viewmode-zoom').value;
+  
+  let w = '';
+  let h = '';
+  if (mode == 'fit' || mode == 'hfit') {
+    w = '90vw';
+  }
+  if (mode == 'fit') {
+    h = '80vh';
+  }
+  image.style.maxWidth = w;
+  image.style.maxHeight = h;
+}
+
+function loadJSON() {
+  try {
+    if (!data || !data.imagedata || !data.fields || !data.fields.rhash) {
+      throw('Data not provided or critical fields missing')
+    }
+    document.getElementById('image').src = 'data:image/png;base64,' + data.imagedata;
+    for (const k in data.fields) {
+      const target = document.getElementById('field-' + k);
+      if (target) {
+        target.innerText = data.fields[k];
+      }
+    }
+  } catch (e) {
+    document.body.innerText = "Failed to load data: " + e;
+    throw(e);
+  }
+}
+
+function imageLoaded() {
+  document.getElementById('imgloading').style.display = 'none';
+  document.getElementById('imgholder').style.visibility = 'visible';
+}
+
+function imageFail() {
+  document.getElementById('imgloading').innerText = 'Failed to load image!';
+  document.getElementById('imgloading').classList.add('warning');
+}
+
+function init() {
+  loadJSON();
+  viewmode();
+  viewmodeZoom();
+}
+</script>
+
+</head>
+
+
+<body>
+  <div class="par">This report was generated at <strong id="field-time">???</strong> from file <strong id="field-filename">???</strong> using <strong id="field-verifier">???</strong>.<br>
+  You should only trust this report if you (or a person you trust) have generated it yourself using a trusted copy of the software on a trusted computer.<br>
+  <span class="warning">THIS IS AN UNTESTED FIRST DRAFT VERSION OF THE SOFTWARE. DO NOT RELY ON IT.</span></div>
+
+
+  <!-- If redactable hash matches -->
+  <div class="par">
+    The Redactable Hash of the image below is:
+    <div id="field-rhash">???</div>
+    <p class="fineprint">This means that the image parts (pixels) that have <em>not</em> been redacted match the original (unredacted) image with the same Redactable Hash (and the non-redacted pixels of any other redacted image with the same Redactable Hash). If, for example, someone has proven that the original file with this Redactable Hash existed at a certain time or that they are the author of that file, you can be sure that you are looking at a redacted version of that file. (Note that multiple distinct Redactable Hash values can be generated for the same image. Two images having a <em>different</em> Redactable Hash does not prove that the images are different.)</p>
+
+    <p>Make sure to distinguish between redacted areas and image content: Redactions can take arbitrary shapes, and letter-shaped redactions could be used to attempt to mislead you. Switch between view modes to avoid this. The image is set inside a double border (black lines with the current redaction color in between).</p>
+  </div>
+  <div id="viewer">
+    <div id="settings">
+      <strong>View mode: </strong>
+      <select name="viewmode" id="viewmode" onchange="viewmode()">
+        <option value="rainbow" selected="selected">rainbow</option>
+        <option value="redactions">highlight redactions</option>
+        <option value="calm">static color</option>
+      </select>
+      <input name="viewmode-color" id="viewmode-color" type="color" value="#ff00ff" onchange="viewmode()">
+      <strong>Zoom:</strong>
+      <select name="viewmode-zoom" id="viewmode-zoom" onchange="viewmodeZoom()">
+        <option value="fit" selected="selected">limit to screen size</option>
+        <option value="hfit">limit to screen width</option>
+        <option value="orig">original size</option>
+      </select>
+      </div>
+    <div id="imgouter">
+      <div id="imgloading">Loading image...</div>
+      <div id="imgholder">
+        <img id="image" onload="imageLoaded()" onerror="imageFail()">
+      </div>
+    </div>
+  </div>
+
+  <script>
+    init();
+  </script>
+
+</body>
+</html>
